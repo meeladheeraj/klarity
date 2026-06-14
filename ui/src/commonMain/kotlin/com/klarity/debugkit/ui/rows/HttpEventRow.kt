@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.klarity.debugkit.core.HttpEvent
 import com.klarity.debugkit.ui.components.HttpDetailTabs
@@ -34,8 +35,15 @@ internal fun HttpEventRow(event: HttpEvent, expanded: Boolean, onClick: () -> Un
                 modifier = Modifier.width(48.dp),
             )
             Text(event.method, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
-            Text(event.url, maxLines = 1)
-            Text("  ${event.durationMs}ms", color = Color.Gray)
+            // weight(1f) so the URL takes the leftover space and ellipsizes, instead of
+            // pushing the duration off the row (which made "ms" wrap one char per line).
+            Text(
+                event.url,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text("${event.durationMs}ms", color = Color.Gray, modifier = Modifier.padding(start = 8.dp))
         }
         if (expanded) {
             HttpDetailTabs(event)
