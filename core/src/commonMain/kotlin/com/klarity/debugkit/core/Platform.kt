@@ -1,5 +1,14 @@
 package com.klarity.debugkit.core
 
+import okio.FileSystem
+
+/**
+ * The platform's real on-disk filesystem. okio exposes `FileSystem.SYSTEM` only per-platform
+ * (it's not visible in pure commonMain — JS/wasm have no system FS), so we bridge it through
+ * `expect`/`actual` like the other platform seams. Used by [DebugKit.enablePersistence].
+ */
+internal expect fun platformFileSystem(): FileSystem
+
 /**
  * The current wall-clock time in milliseconds.
  *

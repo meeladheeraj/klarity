@@ -10,8 +10,6 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.content.OutgoingContent
-import io.ktor.utils.io.charsets.Charsets
-import io.ktor.utils.io.core.String
 
 /**
  * The capture half of the toolkit. Install this on any Ktor [io.ktor.client.HttpClient]
@@ -76,6 +74,6 @@ val DebugKitPlugin = createClientPlugin("DebugKitPlugin") {
  */
 private fun readOutgoingBody(body: Any?): String? = when (body) {
     is OutgoingContent.ByteArrayContent ->
-        runCatching { String(body.bytes(), charset = Charsets.UTF_8) }.getOrNull()
+        runCatching { body.bytes().decodeToString() }.getOrNull()
     else -> null
 }

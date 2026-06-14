@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import okio.FileSystem
 import okio.Path.Companion.toPath
 
 /**
@@ -67,11 +66,12 @@ object DebugKit {
      * last event — a synchronous crash-flush is a future refinement.)
      */
     fun enablePersistence(directory: String) {
+        val fs = platformFileSystem()
         val file = directory.toPath() / "debugkit-events.json"
-        loadEvents(FileSystem.SYSTEM, file).forEach { store.record(it) }
+        loadEvents(fs, file).forEach { store.record(it) }
         scope.launch {
             store.events.collect { events ->
-                runCatching { persistEvents(FileSystem.SYSTEM, file, events) }
+                runCatching { persistEvents(fs, file, events) }
             }
         }
     }

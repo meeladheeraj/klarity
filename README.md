@@ -4,7 +4,7 @@
 
 Capture runs on **JVM, Android, and iOS**. View traffic in an in-app overlay, or stream it live to any browser on your network — no install, no cable. (Browser viewer: JVM desktop via `./gradlew :ui:run`, or **in-app on iOS** via `DebugKitWebViewer.start()`.)
 
-> Status: **v0.1.0 on Maven Central** (`io.github.meeladheeraj`) · JVM · Android · iOS · *(early — APIs may change)*
+> Status: **v0.2.0 on Maven Central** (`io.github.meeladheeraj`) · JVM · Android · iOS · *(early — APIs may change)*
 
 ---
 
@@ -53,12 +53,12 @@ Published with Gradle Module Metadata, so one coordinate resolves the right vari
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.meeladheeraj:core:0.1.0")
-    debugImplementation("io.github.meeladheeraj:interceptor-ktor:0.1.0")
+    debugImplementation("io.github.meeladheeraj:core:0.2.0")
+    debugImplementation("io.github.meeladheeraj:interceptor-ktor:0.2.0")
 
     // The toolkit COMPILES OUT of release builds: identical API, empty bodies.
-    releaseImplementation("io.github.meeladheeraj:core-noop:0.1.0")
-    releaseImplementation("io.github.meeladheeraj:interceptor-ktor-noop:0.1.0")
+    releaseImplementation("io.github.meeladheeraj:core-noop:0.2.0")
+    releaseImplementation("io.github.meeladheeraj:interceptor-ktor-noop:0.2.0")
 }
 ```
 
