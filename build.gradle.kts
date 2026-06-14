@@ -5,9 +5,11 @@ import com.vanniktech.maven.publish.MavenPublishBaseExtension
 // Each module then applies them (no version) and they all share these.
 plugins {
     kotlin("multiplatform") version "2.3.0" apply false
+    kotlin("android") version "2.3.0" apply false // Kotlin for the Android sample app
     kotlin("plugin.serialization") version "2.3.0" apply false // JSON for the web viewer
     id("com.android.kotlin.multiplatform.library") version "8.7.3" apply false // modern KMP Android target (non-Compose modules)
     id("com.android.library") version "8.7.3" apply false // used by :ui — Compose MP's Android support needs this one
+    id("com.android.application") version "8.7.3" apply false // the runnable Android sample app
     id("org.jetbrains.compose") version "1.11.1" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.3.0" apply false // Compose compiler, matches Kotlin
     id("com.vanniktech.maven.publish") version "0.36.0" apply false // publishing to Maven Central Portal
