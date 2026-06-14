@@ -115,6 +115,7 @@ val recent: List<DebugEvent> = DebugKit.store.snapshot()
 // Or observe reactively — the list updates live as requests happen:
 import androidx.compose.runtime.*
 import com.klarity.debugkit.ui.DebugOverlay
+import com.klarity.debugkit.ui.DebugOverlayHost
 
 @Composable
 fun DebugScreen() {
@@ -123,6 +124,34 @@ fun DebugScreen() {
     // val events by DebugKit.store.events.collectAsState()
 }
 ```
+
+**Shake to open (Android).** Wrap your app root in `DebugOverlayHost` and start the shake
+detector — shake the device to toggle the overlay on top of everything (or call
+`openDebugger()` from a debug-menu button). The overlay only mounts while visible.
+
+```kotlin
+import com.klarity.debugkit.ui.DebugOverlayHost
+import com.klarity.debugkit.ui.DebugKitShake
+import com.klarity.debugkit.ui.openDebugger
+
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        DebugKit.install()
+        DebugKitShake.start(this)                         // shake → toggleDebugger()
+    }
+}
+
+// In your Activity:
+setContent {
+    DebugOverlayHost {                                    // draws the overlay above your UI
+        MyApp()
+    }
+}
+```
+
+The tapped HTTP detail opens as **Request / Response / cURL** tabs, with JSON bodies
+pretty-printed and request bodies captured (and replayed in the cURL `--data`).
 
 In a **release** build, the no-op artifacts replace `core` / `interceptor-ktor`: `install()` is empty and `DebugKitPlugin` captures nothing — **with zero changes to this code**. The web-viewer `server` is debug-only by nature; keep it as a `debugImplementation` and guard `startDebugServer(...)` behind your debug flag so it never ships to production.
 
@@ -207,13 +236,13 @@ Notes for Swift consumers:
 `startDebugServer(DebugKit.store)` runs a tiny embedded server inside your app. Open **http://localhost:8080** (or the device's LAN IP) on any laptop on the same network:
 
 - live request list, color-coded by status
-- tap a row for headers + body
+- tap a row for **Request / Response / cURL** tabs, with JSON bodies pretty-printed
 - zero install — it's just a WebSocket streaming JSON; the browser holds no state
 
 Where it runs:
 - **Desktop/JVM** — the `server` module, started for you by `./gradlew :ui:run`.
 - **iOS** — an embedded server in the Swift layer. Call `DebugKitWebViewer.start()` at launch and open the printed `http://<phone-ip>:8080` on your laptop. (Polls `/events.json` once a second; the browser stays a stateless terminal.)
-- **Android** in-app hosting is still on the roadmap.
+- **Android** — the `server` module also builds for Android; call `startDebugServer(DebugKit.store)` from a debug build (add the `INTERNET` permission) and open the device's LAN IP. Pair it with the in-app overlay + shake-to-open above.
 
 ---
 
