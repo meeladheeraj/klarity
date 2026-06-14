@@ -39,6 +39,8 @@ data class HttpEvent(
     val durationMs: Long,
     val requestHeaders: Map<String, String> = emptyMap(),
     val responseHeaders: Map<String, String> = emptyMap(),
+    val requestBody: String? = null,
+    val requestBodyTruncated: Boolean = false,
     val responseBody: String? = null,
     val responseBodyTruncated: Boolean = false,
 ) : DebugEvent
@@ -100,3 +102,4 @@ fun redactHeaderMap(headers: Map<String, String>): Map<String, String> = headers
 
 data class TruncatedBody(val text: String?, val truncated: Boolean)
 fun truncateBody(body: String?, max: Int = Int.MAX_VALUE): TruncatedBody = TruncatedBody(body, false)
+fun prettyPrintJson(raw: String?): String? = raw

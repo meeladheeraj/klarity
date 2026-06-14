@@ -14,9 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.klarity.debugkit.core.HttpEvent
-import com.klarity.debugkit.core.toCurl
-import com.klarity.debugkit.ui.asHeaderText
-import com.klarity.debugkit.ui.components.DetailBlock
+import com.klarity.debugkit.ui.components.HttpDetailTabs
 import com.klarity.debugkit.ui.theme.statusColor
 
 /** One HTTP request: a tappable summary line that expands to headers + body. */
@@ -40,10 +38,7 @@ internal fun HttpEventRow(event: HttpEvent, expanded: Boolean, onClick: () -> Un
             Text("  ${event.durationMs}ms", color = Color.Gray)
         }
         if (expanded) {
-            DetailBlock("Request headers", event.requestHeaders.asHeaderText())
-            DetailBlock("Response headers", event.responseHeaders.asHeaderText())
-            DetailBlock("Response body", event.responseBody ?: "(none)")
-            DetailBlock("cURL", event.toCurl())
+            HttpDetailTabs(event)
         }
     }
 }

@@ -5,12 +5,15 @@ package com.klarity.debugkit.core
  *
  * - Headers come from the stored event, so redacted ones (e.g. `Authorization`) show the
  *   placeholder — safe to share, but you'd restore the secret to actually replay it.
- * - Request bodies aren't captured yet, so `POST`/`PUT` payloads are not included.
+ * - A captured request body is emitted as `--data` so `POST`/`PUT` payloads replay too.
  */
 fun HttpEvent.toCurl(): String = buildString {
     append("curl -X ").append(method)
     for ((name, value) in requestHeaders) {
         append(" \\\n  -H '").append(name).append(": ").append(value.shellEscaped()).append("'")
+    }
+    requestBody?.takeIf { it.isNotEmpty() }?.let { body ->
+        append(" \\\n  --data '").append(body.shellEscaped()).append("'")
     }
     append(" \\\n  '").append(url.shellEscaped()).append("'")
 }

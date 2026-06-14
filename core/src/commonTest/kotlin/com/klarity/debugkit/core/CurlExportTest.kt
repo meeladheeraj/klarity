@@ -19,6 +19,25 @@ class CurlExportTest {
     }
 
     @Test
+    fun includesCapturedRequestBodyAsData() {
+        val event = HttpEvent(
+            id = "3", timestamp = 0, method = "POST", url = "https://x/y",
+            statusCode = 201, durationMs = 4,
+            requestBody = """{"name":"ada"}""",
+        )
+        assertTrue(event.toCurl().contains("""--data '{"name":"ada"}'"""), event.toCurl())
+    }
+
+    @Test
+    fun omitsDataWhenNoRequestBody() {
+        val event = HttpEvent(
+            id = "4", timestamp = 0, method = "GET", url = "https://x/y",
+            statusCode = 200, durationMs = 1,
+        )
+        assertTrue(!event.toCurl().contains("--data"), event.toCurl())
+    }
+
+    @Test
     fun escapesSingleQuotesInHeaderValues() {
         val event = HttpEvent(
             id = "2", timestamp = 0, method = "GET", url = "https://x/y",

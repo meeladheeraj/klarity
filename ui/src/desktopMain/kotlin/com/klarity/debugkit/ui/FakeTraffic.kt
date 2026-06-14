@@ -6,6 +6,9 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.headers
 import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -15,11 +18,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** A canned endpoint the fake server knows how to answer. */
-private data class Route(val method: String, val path: String, val status: Int, val body: String)
+private data class Route(
+    val method: String,
+    val path: String,
+    val status: Int,
+    val body: String,
+    val requestBody: String? = null,
+)
 
 private val routes = listOf(
     Route("GET", "/users", 200, """{"users":[{"id":1,"name":"Ada"}]}"""),
-    Route("POST", "/login", 401, """{"error":"invalid credentials"}"""),
+    Route("POST", "/login", 401, """{"error":"invalid credentials"}""",
+        requestBody = """{"email":"ada@example.com","password":"hunter2"}"""),
     Route("GET", "/orders", 200, """{"orders":[101,102,103]}"""),
     Route("DELETE", "/cache", 204, ""),
     Route("GET", "/reports/heavy", 500, """{"error":"internal server error"}"""),
@@ -50,6 +60,10 @@ internal fun startFakeTraffic(scope: CoroutineScope) {
             client.request("https://api.example.com${route.path}") {
                 method = HttpMethod.parse(route.method)
                 headers { append("Authorization", "Bearer super-secret-token") }
+                route.requestBody?.let {
+                    contentType(ContentType.Application.Json)
+                    setBody(it)
+                }
             }
             i++
             delay(1200)

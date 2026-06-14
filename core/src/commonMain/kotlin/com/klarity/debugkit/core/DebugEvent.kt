@@ -45,6 +45,8 @@ data class HttpEvent(
     val durationMs: Long,
     val requestHeaders: Map<String, String> = emptyMap(),
     val responseHeaders: Map<String, String> = emptyMap(),
+    val requestBody: String? = null,
+    val requestBodyTruncated: Boolean = false,
     val responseBody: String? = null,
     val responseBodyTruncated: Boolean = false,
 ) : DebugEvent
