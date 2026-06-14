@@ -24,3 +24,7 @@ DerivedData/
 # macOS
 .DS_Store
 docs/
+
+# Generated iOS sample Xcode project (regenerate with: cd swift/SampleApp && xcodegen generate)
+swift/SampleApp/*.xcodeproj
+swift/SampleApp/Sources/Info.plist

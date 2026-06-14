@@ -47,9 +47,9 @@ public enum DebugKitWebViewer {
     // MARK: events -> JSON (Swift-side; mirrors the polymorphic "type" shape the page expects)
 
     private static func eventsJSON() -> Data {
-        let events = DebugKitDebugKit.shared.store.snapshot()
+        let events = DebugKit.shared.store.snapshot()
         let array: [[String: Any]] = events.compactMap { event in
-            if let http = event as? DebugKitHttpEvent {
+            if let http = event as? HttpEvent {
                 return [
                     "type": "http",
                     "id": http.id,
@@ -61,7 +61,7 @@ public enum DebugKitWebViewer {
                     "responseHeaders": http.responseHeaders,
                     "responseBody": http.responseBody ?? NSNull(),
                 ]
-            } else if let log = event as? DebugKitLogEvent {
+            } else if let log = event as? LogEvent {
                 return ["type": "log", "id": log.id, "message": log.message]
             }
             return nil

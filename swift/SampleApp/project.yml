@@ -1,0 +1,36 @@
+# Regenerate the Xcode project with:  xcodegen generate   (run in this folder)
+# Prereq:  ./gradlew :ios-framework:assembleDebugKitReleaseXCFramework   (builds the binary the
+# DebugKitURLSession package links against).
+name: DebugKitSample
+options:
+  bundleIdPrefix: com.klarity.debugkit
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  DebugKitURLSession:
+    path: ../DebugKitURLSession
+
+targets:
+  DebugKitSample:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: DebugKitURLSession
+        product: DebugKitURLSession
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: DebugKit Sample
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.klarity.debugkit.sample
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.9"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"

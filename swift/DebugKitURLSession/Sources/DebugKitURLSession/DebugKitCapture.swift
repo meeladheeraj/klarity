@@ -50,7 +50,9 @@ public enum DebugKitCapture {
         for (key, value) in response.allHeaderFields { rawResHeaders["\(key)"] = "\(value)" }
         let resHeaders = redact(rawResHeaders)
 
-        let event = DebugKitHttpEvent(
+        let requestBody = request.httpBody.flatMap { String(data: $0, encoding: .utf8) }
+
+        let event = HttpEvent(
             id: UUID().uuidString,
             timestamp: Int64(Date().timeIntervalSince1970 * 1000),
             method: request.httpMethod ?? "GET",
@@ -59,10 +61,12 @@ public enum DebugKitCapture {
             durationMs: durationMs,
             requestHeaders: reqHeaders,
             responseHeaders: resHeaders,
+            requestBody: requestBody,
+            requestBodyTruncated: false,
             responseBody: String(data: data, encoding: .utf8),
             responseBodyTruncated: false
         )
-        DebugKitDebugKit.shared.store.record(event: event)
+        DebugKit.shared.store.record(event: event)
         NotificationCenter.default.post(name: .debugKitDidRecord, object: nil)
         #endif
     }

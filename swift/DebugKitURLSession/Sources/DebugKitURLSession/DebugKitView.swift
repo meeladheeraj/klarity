@@ -11,7 +11,7 @@ import DebugKit
 /// It refreshes whenever `DebugKitCapture` records (via `.debugKitDidRecord`).
 public struct DebugKitView: View {
 
-    @State private var events: [DebugKitDebugEvent] = []
+    @State private var events: [DebugEvent] = []
     @State private var expandedId: String?
 
     public init() {}
@@ -20,9 +20,9 @@ public struct DebugKitView: View {
         NavigationView {
             List {
                 ForEach(events.reversed(), id: \.id) { event in   // newest first
-                    if let http = event as? DebugKitHttpEvent {
+                    if let http = event as? HttpEvent {
                         httpRow(http)
-                    } else if let log = event as? DebugKitLogEvent {
+                    } else if let log = event as? LogEvent {
                         Text("LOG  \(log.message)")
                             .font(.system(.footnote, design: .monospaced))
                     }
@@ -32,7 +32,7 @@ public struct DebugKitView: View {
             .navigationTitle("Network · \(events.count)")
             .toolbar {
                 Button("Clear") {
-                    DebugKitDebugKit.shared.store.clear()
+                    DebugKit.shared.store.clear()
                     reload()
                 }
             }
@@ -44,7 +44,7 @@ public struct DebugKitView: View {
     }
 
     @ViewBuilder
-    private func httpRow(_ http: DebugKitHttpEvent) -> some View {
+    private func httpRow(_ http: HttpEvent) -> some View {
         let isOpen = expandedId == http.id
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
@@ -66,6 +66,7 @@ public struct DebugKitView: View {
             }
             if isOpen {
                 detailBlock("Request headers", headerText(http.requestHeaders))
+                detailBlock("Request body", http.requestBody ?? "(none)")
                 detailBlock("Response headers", headerText(http.responseHeaders))
                 detailBlock("Response body", http.responseBody ?? "(none)")
             }
@@ -89,7 +90,7 @@ public struct DebugKitView: View {
         headers.map { "\($0.key): \($0.value)" }.sorted().joined(separator: "\n")
     }
 
-    private func statusColor(_ code: Int32?) -> Color {
+    private func statusColor(_ code: Int?) -> Color {
         guard let code else { return .gray }
         switch code {
         case ..<300: return .green
@@ -102,7 +103,7 @@ public struct DebugKitView: View {
     private func reload() {
         // store.record can fire off the main thread (URLProtocol delegate queue) — hop to main.
         DispatchQueue.main.async {
-            events = DebugKitDebugKit.shared.store.snapshot()
+            events = DebugKit.shared.store.snapshot()
         }
     }
 }
