@@ -114,6 +114,9 @@ public enum DebugKitWebViewer {
      .dur { color:#999; }
      tr.row { cursor:pointer; }
      tr.detail td { background:#f4f4f4; white-space:pre-wrap; font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+     .tabs { margin-bottom:8px; }
+     .tab { display:inline-block; padding:4px 10px; margin-right:4px; cursor:pointer; border:1px solid #ddd; border-radius:6px; font-family:-apple-system,system-ui,sans-serif; font-size:12px; color:#555; background:#fff; }
+     .tab.active { background:#1565C0; color:#fff; border-color:#1565C0; }
      .s2{color:#2E7D32}.s3{color:#1565C0}.s4{color:#E65100}.s5{color:#C62828}
     </style>
     </head>
@@ -128,10 +131,31 @@ public enum DebugKitWebViewer {
     </table>
     <script>
      var expanded = {};
+     var tabOf = {};
      var lastEvents = [];
      function cls(code){ if(code==null) return ''; if(code<300) return 's2'; if(code<400) return 's3'; if(code<500) return 's4'; return 's5'; }
      function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
      function headersText(h){ if(!h) return ''; return Object.keys(h).map(function(k){ return k+': '+h[k]; }).join('\\n'); }
+     function pretty(s){ if(s==null||s==='') return s; try { return JSON.stringify(JSON.parse(s), null, 2); } catch(e){ return s; } }
+     function bodyText(b, trunc){ if(b==null||b==='') return '(none)'; var p = pretty(b); return trunc ? p + '\\n… (truncated)' : p; }
+     function setTab(id, name){ tabOf[id] = name; render(lastEvents); }
+     function tabBar(id, active){
+       var names = [['req','Request'],['headers','Headers'],['body','Body'],['curl','cURL']];
+       var h = '<div class="tabs">';
+       for (var j=0;j<names.length;j++){
+         var k = names[j][0];
+         h += '<span class="tab'+(k===active?' active':'')+'" onclick="setTab(\\''+id+'\\',\\''+k+'\\')">'+names[j][1]+'</span>';
+       }
+       return h + '</div>';
+     }
+     function curlText(ev){
+       var s = 'curl -X ' + (ev.method||'GET');
+       var h = ev.requestHeaders || {};
+       Object.keys(h).forEach(function(k){ s += " \\\\\\n  -H '" + k + ': ' + h[k] + "'"; });
+       if (ev.requestBody) s += " \\\\\\n  --data '" + ev.requestBody + "'";
+       s += " \\\\\\n  '" + (ev.url||'') + "'";
+       return s;
+     }
      function matches(ev, q){ if(!q) return true; return ((ev.url||'')+' '+(ev.method||'')+' '+(ev.statusCode||'')+' '+(ev.message||'')).toLowerCase().indexOf(q) >= 0; }
      function render(events){
        lastEvents = events;
@@ -154,11 +178,23 @@ public enum DebugKitWebViewer {
            rows.appendChild(tr);
            if (expanded[ev.id]) {
              var d = document.createElement('tr'); d.className = 'detail';
-             d.innerHTML = '<td colspan="4">'
-               + 'Request headers\\n'  + esc(headersText(ev.requestHeaders))
-               + '\\n\\nResponse headers\\n' + esc(headersText(ev.responseHeaders))
-               + '\\n\\nResponse body\\n' + esc(ev.responseBody || '(none)')
-               + '</td>';
+             var t = tabOf[ev.id] || 'req';
+             var content;
+             if (t === 'headers') {
+               content = 'Request headers\\n' + esc(headersText(ev.requestHeaders) || '(none)')
+                 + '\\n\\nResponse headers\\n' + esc(headersText(ev.responseHeaders) || '(none)');
+             } else if (t === 'body') {
+               content = 'Request body\\n' + esc(bodyText(ev.requestBody, ev.requestBodyTruncated))
+                 + '\\n\\nResponse body\\n' + esc(bodyText(ev.responseBody, ev.responseBodyTruncated));
+             } else if (t === 'curl') {
+               content = esc(curlText(ev));
+             } else {
+               content = 'Method   ' + esc(ev.method)
+                 + '\\nURL      ' + esc(ev.url)
+                 + '\\nStatus   ' + esc(ev.statusCode == null ? '(no response)' : ev.statusCode)
+                 + '\\nDuration ' + esc(ev.durationMs) + ' ms';
+             }
+             d.innerHTML = '<td colspan="4">' + tabBar(ev.id, t) + content + '</td>';
              rows.appendChild(d);
            }
          } else if (ev.type === 'log') {

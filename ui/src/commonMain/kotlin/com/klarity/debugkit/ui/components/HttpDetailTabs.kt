@@ -20,14 +20,16 @@ import com.klarity.debugkit.core.toCurl
 import com.klarity.debugkit.ui.asHeaderText
 
 /**
- * The expanded detail for an [HttpEvent], shown as tabs (Request / Response / cURL) instead
- * of one long stack of blocks. JSON bodies are pretty-printed; non-JSON bodies pass through
- * unchanged. Truncated bodies get an explicit suffix so nothing looks silently complete.
+ * The expanded detail for an [HttpEvent], split into focused tabs:
+ *  - Request — method, the FULL url (no truncation), status, duration
+ *  - Headers — request + response headers, each in its own block
+ *  - Body    — request + response bodies (JSON pretty-printed, truncation flagged)
+ *  - cURL    — a copy-pasteable curl command
  */
 @Composable
 internal fun HttpDetailTabs(event: HttpEvent) {
     var tab by remember(event.id) { mutableStateOf(0) }
-    val titles = listOf("Request", "Response", "cURL")
+    val titles = listOf("Request", "Headers", "Body", "cURL")
 
     Column(Modifier.padding(top = 4.dp)) {
         TabRow(selectedTabIndex = tab) {
@@ -41,13 +43,18 @@ internal fun HttpDetailTabs(event: HttpEvent) {
         }
         when (tab) {
             0 -> {
-                DetailBlock("Headers", event.requestHeaders.asHeaderText().ifBlank { "(none)" })
-                DetailBlock("Body", bodyText(event.requestBody, event.requestBodyTruncated))
+                DetailBlock("Method", event.method)
+                DetailBlock("URL", event.url) // full URL, wraps — not truncated like the row
+                DetailBlock("Status", event.statusCode?.toString() ?: "(no response)")
+                DetailBlock("Duration", "${event.durationMs} ms")
             }
             1 -> {
-                DetailBlock("Status", event.statusCode?.toString() ?: "(no response)")
-                DetailBlock("Headers", event.responseHeaders.asHeaderText().ifBlank { "(none)" })
-                DetailBlock("Body", bodyText(event.responseBody, event.responseBodyTruncated))
+                DetailBlock("Request headers", event.requestHeaders.asHeaderText().ifBlank { "(none)" })
+                DetailBlock("Response headers", event.responseHeaders.asHeaderText().ifBlank { "(none)" })
+            }
+            2 -> {
+                DetailBlock("Request body", bodyText(event.requestBody, event.requestBodyTruncated))
+                DetailBlock("Response body", bodyText(event.responseBody, event.responseBodyTruncated))
             }
             else -> DetailBlock("cURL", event.toCurl())
         }

@@ -51,7 +51,7 @@ internal val WEB_VIEWER_HTML: String = """
  function bodyText(b, trunc){ if(b==null||b==='') return '(none)'; var p = pretty(b); return trunc ? p + '\n… (truncated)' : p; }
  function setTab(id, name){ tabOf[id] = name; render(lastEvents); }
  function tabBar(id, active){
-   var names = [['req','Request'],['res','Response'],['curl','cURL']];
+   var names = [['req','Request'],['headers','Headers'],['body','Body'],['curl','cURL']];
    var h = '<div class="tabs">';
    for (var j=0;j<names.length;j++){
      var k = names[j][0];
@@ -90,15 +90,19 @@ internal val WEB_VIEWER_HTML: String = """
          var d = document.createElement('tr'); d.className = 'detail';
          var t = tabOf[ev.id] || 'req';
          var content;
-         if (t === 'res'){
-           content = 'Status ' + esc(ev.statusCode)
-             + '\n\nHeaders\n' + esc(headersText(ev.responseHeaders))
-             + '\n\nBody\n' + esc(bodyText(ev.responseBody, ev.responseBodyTruncated));
+         if (t === 'headers'){
+           content = 'Request headers\n' + esc(headersText(ev.requestHeaders) || '(none)')
+             + '\n\nResponse headers\n' + esc(headersText(ev.responseHeaders) || '(none)');
+         } else if (t === 'body'){
+           content = 'Request body\n' + esc(bodyText(ev.requestBody, ev.requestBodyTruncated))
+             + '\n\nResponse body\n' + esc(bodyText(ev.responseBody, ev.responseBodyTruncated));
          } else if (t === 'curl'){
            content = esc(curlText(ev));
          } else {
-           content = 'Headers\n' + esc(headersText(ev.requestHeaders))
-             + '\n\nBody\n' + esc(bodyText(ev.requestBody, ev.requestBodyTruncated));
+           content = 'Method   ' + esc(ev.method)
+             + '\nURL      ' + esc(ev.url)
+             + '\nStatus   ' + esc(ev.statusCode == null ? '(no response)' : ev.statusCode)
+             + '\nDuration ' + esc(ev.durationMs) + ' ms';
          }
          d.innerHTML = '<td colspan="4">' + tabBar(ev.id, t) + content + '</td>';
          rows.appendChild(d);
