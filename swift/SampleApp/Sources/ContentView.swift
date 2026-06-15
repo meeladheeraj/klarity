@@ -29,6 +29,16 @@ struct ContentView: View {
                 }
                 Button("Open log") { showLog = true }
 
+                Button("Force a crash") {
+                    fatalError("Intentional crash from the sample app")
+                }
+                .tint(.red)
+
+                Text("After a crash, relaunch the app (without the Xcode debugger) — the crash "
+                     + "appears as a CRASH event in the log.")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+
                 Text(lastResult)
                     .font(.caption2)
                     .foregroundColor(.secondary)

@@ -107,6 +107,17 @@ internal val WEB_VIEWER_HTML: String = """
          d.innerHTML = '<td colspan="4">' + tabBar(ev.id, t) + content + '</td>';
          rows.appendChild(d);
        }
+     } else if (ev.type === 'crash'){
+       var trc = document.createElement('tr'); trc.className = 'row';
+       trc.innerHTML = '<td class="status s5">CRASH</td><td colspan="3" class="mono">'
+         + esc(ev.errorType) + (ev.message ? ' — ' + esc(ev.message) : '') + '</td>';
+       (function(id){ trc.onclick = function(){ expanded[id] = !expanded[id]; render(lastEvents); }; })(ev.id);
+       rows.appendChild(trc);
+       if (expanded[ev.id]){
+         var dc = document.createElement('tr'); dc.className = 'detail';
+         dc.innerHTML = '<td colspan="4">' + esc(ev.stackTrace || '') + '</td>';
+         rows.appendChild(dc);
+       }
      } else if (ev.type === 'log'){
        var tr2 = document.createElement('tr');
        tr2.innerHTML = '<td>LOG</td><td colspan="3" class="mono">'+esc(ev.message)+'</td>';

@@ -59,7 +59,18 @@ public enum DebugKitWebViewer {
                     "durationMs": Int(http.durationMs),
                     "requestHeaders": http.requestHeaders,
                     "responseHeaders": http.responseHeaders,
+                    "requestBody": http.requestBody ?? NSNull(),
+                    "requestBodyTruncated": http.requestBodyTruncated,
                     "responseBody": http.responseBody ?? NSNull(),
+                    "responseBodyTruncated": http.responseBodyTruncated,
+                ]
+            } else if let crash = event as? CrashEvent {
+                return [
+                    "type": "crash",
+                    "id": crash.id,
+                    "errorType": crash.errorType,
+                    "message": crash.message ?? NSNull(),
+                    "stackTrace": crash.stackTrace,
                 ]
             } else if let log = event as? LogEvent {
                 return ["type": "log", "id": log.id, "message": log.message]
@@ -196,6 +207,17 @@ public enum DebugKitWebViewer {
              }
              d.innerHTML = '<td colspan="4">' + tabBar(ev.id, t) + content + '</td>';
              rows.appendChild(d);
+           }
+         } else if (ev.type === 'crash') {
+           var trc = document.createElement('tr'); trc.className = 'row';
+           trc.innerHTML = '<td class="status s5">CRASH</td><td colspan="3" class="mono">'
+             + esc(ev.errorType) + (ev.message ? ' — ' + esc(ev.message) : '') + '</td>';
+           (function(id){ trc.onclick = function(){ expanded[id] = !expanded[id]; render(lastEvents); }; })(ev.id);
+           rows.appendChild(trc);
+           if (expanded[ev.id]) {
+             var dc = document.createElement('tr'); dc.className = 'detail';
+             dc.innerHTML = '<td colspan="4">' + esc(ev.stackTrace || '') + '</td>';
+             rows.appendChild(dc);
            }
          } else if (ev.type === 'log') {
            var tr2 = document.createElement('tr');

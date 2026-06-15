@@ -13,6 +13,9 @@ let package = Package(
     dependencies: [
         // Tiny async HTTP server — powers the in-app web viewer.
         .package(url: "https://github.com/swhitty/FlyingFox.git", .upToNextMajor(from: "0.26.0")),
+        // Battle-tested native crash reporter (Mach exceptions + POSIX signals + NSException).
+        // We don't hand-roll async-signal-safe handlers — this does it correctly.
+        .package(url: "https://github.com/microsoft/plcrashreporter.git", .upToNextMajor(from: "1.12.0")),
     ],
     targets: [
         // The Kotlin Multiplatform framework (binary). For distribution you'd host the
@@ -26,6 +29,7 @@ let package = Package(
             dependencies: [
                 "DebugKit",
                 .product(name: "FlyingFox", package: "FlyingFox"),
+                .product(name: "CrashReporter", package: "plcrashreporter"),
             ]
         ),
     ]

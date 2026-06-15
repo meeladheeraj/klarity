@@ -24,6 +24,8 @@ public struct DebugKitView: View {
                 ForEach(events.reversed(), id: \.id) { event in   // newest first
                     if let http = event as? HttpEvent {
                         httpRow(http)
+                    } else if let crash = event as? CrashEvent {
+                        crashRow(crash)
                     } else if let log = event as? LogEvent {
                         Text("LOG  \(log.message)")
                             .font(.system(.footnote, design: .monospaced))
@@ -99,6 +101,31 @@ public struct DebugKitView: View {
             expandedId = isOpen ? nil : http.id
             detailTab = 0
         }
+    }
+
+    @ViewBuilder
+    private func crashRow(_ crash: CrashEvent) -> some View {
+        let isOpen = expandedId == crash.id
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 8) {
+                Text("CRASH")
+                    .foregroundColor(.red)
+                    .fontWeight(.bold)
+                    .frame(width: 60, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(crash.errorType).fontWeight(.semibold)
+                    if let message = crash.message, !message.isEmpty {
+                        Text(message).font(.footnote).foregroundColor(.secondary)
+                    }
+                }
+            }
+            if isOpen {
+                detailBlock("Stack trace", crash.stackTrace)
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onTapGesture { expandedId = isOpen ? nil : crash.id }
     }
 
     private func detailBlock(_ title: String, _ body: String) -> some View {
