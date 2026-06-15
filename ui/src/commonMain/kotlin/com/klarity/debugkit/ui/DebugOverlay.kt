@@ -20,7 +20,7 @@ import com.klarity.debugkit.core.EventStore
  * reaching into the singleton directly — so it can be driven by any store in previews/tests.
  */
 @Composable
-fun DebugOverlay(store: EventStore = DebugKit.store) {
+fun DebugOverlay(store: EventStore = DebugKit.store, onClose: (() -> Unit)? = null) {
     val events by store.events.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
 
@@ -28,5 +28,6 @@ fun DebugOverlay(store: EventStore = DebugKit.store) {
         events = events,
         selectedId = selectedId,
         onToggle = { id -> selectedId = if (selectedId == id) null else id },
+        onClose = onClose,
     )
 }

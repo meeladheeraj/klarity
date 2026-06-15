@@ -2,15 +2,10 @@ package com.klarity.debugkit.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.klarity.debugkit.core.DebugKit
 import com.klarity.debugkit.core.EventStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,11 +56,7 @@ fun DebugOverlayHost(
         content()
         val visible by DebugOverlayVisibility.visible.collectAsState()
         if (visible) {
-            DebugOverlay(store)
-            FilledTonalButton(
-                onClick = { closeDebugger() },
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-            ) { Text("Close") }
+            DebugOverlay(store, onClose = { closeDebugger() })
         }
     }
 }

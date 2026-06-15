@@ -68,7 +68,9 @@ object DebugKit {
     fun enablePersistence(directory: String) {
         val fs = platformFileSystem()
         val file = directory.toPath() / "debugkit-events.json"
-        loadEvents(fs, file).forEach { store.record(it) }
+        // distinctBy id: a file written by an older build (pre-unique-id fix) may contain
+        // duplicate ids, which would crash the overlay's keyed LazyColumn. Self-heal on load.
+        loadEvents(fs, file).distinctBy { it.id }.forEach { store.record(it) }
         scope.launch {
             store.events.collect { events ->
                 runCatching { persistEvents(fs, file, events) }

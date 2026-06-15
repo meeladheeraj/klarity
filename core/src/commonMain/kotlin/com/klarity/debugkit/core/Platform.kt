@@ -26,12 +26,15 @@ expect fun nowMillis(): Long
 expect fun installCrashHandler()
 
 /**
- * A monotonically increasing event id. Plain shared Kotlin — no platform API needed,
- * so it lives entirely in commonMain.
+ * A unique event id. The per-process counter alone is NOT enough: with persistence enabled,
+ * a restart reloads events whose ids were `evt-0`, `evt-1`… while the counter resets to 0,
+ * so freshly-captured events would collide with reloaded ones — which crashes the overlay's
+ * `LazyColumn(key = { it.id })` ("Key evt-0 was already used"). Prefixing the current time
+ * keeps ids unique across restarts; the counter keeps them unique within a single millisecond.
  *
  * NOTE: not thread-safe (a simple counter). Fine for now; we'll harden it if concurrent
  * producers ever become a real concern.
  */
 private var eventCounter = 0L
 
-fun nextEventId(): String = "evt-${eventCounter++}"
+fun nextEventId(): String = "evt-${nowMillis()}-${eventCounter++}"
