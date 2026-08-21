@@ -106,6 +106,33 @@ suspend fun loadUsers(): String =
     httpClient.get("https://api.example.com/users").bodyAsText()
 ```
 
+### Track screens, actions & sessions
+
+Beyond HTTP, logs, and crashes, the same timeline records **user activity** — so you can see
+the sequence *screen → action → request → crash*, in order:
+
+```kotlin
+DebugKit.setUser("user-42")                            // optional; shows on the session marker
+
+DebugKit.trackScreen("Checkout")                        // call from your navigation layer
+DebugKit.trackAction("tap_pay", mapOf("total" to "18.90"))  // explicit outcomes, with properties
+```
+
+- `install()` emits a **session marker** (session id, OS, device, user) — with persistence
+  enabled, it's the divider between app runs in the merged timeline.
+- Actions are stamped with the current screen automatically.
+- A **crash carries breadcrumbs**: one-line summaries of the last events before it — and is
+  flushed to disk synchronously, so it survives even an instant process death.
+
+Sensitive JSON body fields can be masked just like headers:
+
+```kotlin
+DebugKit.redactBodyFields("password", "token")          // masked before the event is stored
+```
+
+The web viewer can be locked down: `startDebugServer(store, host = "127.0.0.1")` keeps it
+on-device only, and `startDebugServer(store, token = "s3cret")` requires `?token=s3cret`.
+
 Reading the captured events back:
 
 ```kotlin

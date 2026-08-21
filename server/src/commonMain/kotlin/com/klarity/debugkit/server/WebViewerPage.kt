@@ -67,7 +67,7 @@ internal val WEB_VIEWER_HTML: String = """
    s += " \\\n  '" + (ev.url||'') + "'";
    return s;
  }
- function matches(ev, q){ if(!q) return true; return ((ev.url||'')+' '+(ev.method||'')+' '+(ev.statusCode||'')+' '+(ev.message||'')).toLowerCase().indexOf(q) >= 0; }
+ function matches(ev, q){ if(!q) return true; return ((ev.url||'')+' '+(ev.method||'')+' '+(ev.statusCode||'')+' '+(ev.message||'')+' '+(ev.screen||'')+' '+(ev.name||'')+' '+(ev.sessionId||'')+' '+(ev.userId||'')).toLowerCase().indexOf(q) >= 0; }
  function render(events){
    lastEvents = events;
    var q = (document.getElementById('filter').value || '').toLowerCase();
@@ -115,9 +115,31 @@ internal val WEB_VIEWER_HTML: String = """
        rows.appendChild(trc);
        if (expanded[ev.id]){
          var dc = document.createElement('tr'); dc.className = 'detail';
-         dc.innerHTML = '<td colspan="4">' + esc(ev.stackTrace || '') + '</td>';
+         var crumbs = (ev.breadcrumbs && ev.breadcrumbs.length)
+           ? 'Breadcrumbs\n' + esc(ev.breadcrumbs.join('\n')) + '\n\nStack trace\n' : '';
+         dc.innerHTML = '<td colspan="4">' + crumbs + esc(ev.stackTrace || '') + '</td>';
          rows.appendChild(dc);
        }
+     } else if (ev.type === 'nav'){
+       var trn = document.createElement('tr');
+       trn.innerHTML = '<td class="status s3">NAV</td><td colspan="3" class="mono">'
+         + (ev.previousScreen ? esc(ev.previousScreen) + ' &rarr; ' : '') + '<b>' + esc(ev.screen) + '</b></td>';
+       rows.appendChild(trn);
+     } else if (ev.type === 'action'){
+       var tra = document.createElement('tr'); tra.className = 'row';
+       var props = ev.properties && Object.keys(ev.properties).length
+         ? Object.keys(ev.properties).map(function(k){ return k+'='+ev.properties[k]; }).join('  ') : '';
+       tra.innerHTML = '<td class="status s2">ACT</td><td colspan="2" class="mono"><b>' + esc(ev.name) + '</b>'
+         + (ev.screen ? ' <span class="dur">@ ' + esc(ev.screen) + '</span>' : '') + '</td>'
+         + '<td class="dur">' + esc(props) + '</td>';
+       rows.appendChild(tra);
+     } else if (ev.type === 'session'){
+       var trs = document.createElement('tr');
+       trs.innerHTML = '<td class="status">&#9654;</td><td colspan="3" class="mono">'
+         + 'session ' + esc(ev.sessionId) + ' &middot; ' + esc(ev.osName) + ' ' + esc(ev.osVersion)
+         + ' &middot; ' + esc(ev.deviceModel) + (ev.userId ? ' &middot; user ' + esc(ev.userId) : '') + '</td>';
+       trs.style.borderTop = '2px solid #bbb';
+       rows.appendChild(trs);
      } else if (ev.type === 'log'){
        var tr2 = document.createElement('tr');
        tr2.innerHTML = '<td>LOG</td><td colspan="3" class="mono">'+esc(ev.message)+'</td>';
@@ -125,7 +147,7 @@ internal val WEB_VIEWER_HTML: String = """
      }
    }
  }
- var ws = new WebSocket('ws://' + location.host + '/events');
+ var ws = new WebSocket('ws://' + location.host + '/events' + location.search);
  ws.onopen    = function(){ document.getElementById('status').textContent = 'connected — live'; };
  ws.onclose   = function(){ document.getElementById('status').textContent = 'disconnected'; };
  ws.onmessage = function(e){ render(JSON.parse(e.data)); };

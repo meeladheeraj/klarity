@@ -16,6 +16,10 @@ actual fun nowMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
 
 internal actual fun platformFileSystem(): FileSystem = FileSystem.SYSTEM
 
+actual fun platformInfo(): PlatformInfo = with(platform.UIKit.UIDevice.currentDevice) {
+    PlatformInfo(osName = systemName, osVersion = systemVersion, deviceModel = model)
+}
+
 @OptIn(ExperimentalNativeApi::class)
 actual fun installCrashHandler() {
     // Kotlin/Native's hook for uncaught Kotlin exceptions — no cinterop needed.

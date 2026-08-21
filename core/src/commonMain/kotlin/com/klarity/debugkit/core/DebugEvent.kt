@@ -60,4 +60,47 @@ data class CrashEvent(
     val errorType: String, // NB: not `type` — that's the polymorphic JSON discriminator
     val message: String?,
     val stackTrace: String,
+    /** One-line summaries of the last events before the crash — the user's trail. */
+    val breadcrumbs: List<String> = emptyList(),
+) : DebugEvent
+
+/** A screen/page change. Emitted by [DebugKit.trackScreen] (or a navigation hook). */
+@Serializable
+@SerialName("nav")
+data class NavigationEvent(
+    override val id: String,
+    override val timestamp: Long,
+    val screen: String,
+    val previousScreen: String? = null,
+) : DebugEvent
+
+/**
+ * An explicit user action or app outcome with optional structured properties —
+ * e.g. `DebugKit.trackAction("sync_completed", mapOf("assets" to "47"))`.
+ */
+@Serializable
+@SerialName("action")
+data class ActionEvent(
+    override val id: String,
+    override val timestamp: Long,
+    val name: String,
+    val properties: Map<String, String> = emptyMap(),
+    /** The screen the user was on when the action happened (from [DebugKit.trackScreen]). */
+    val screen: String? = null,
+) : DebugEvent
+
+/**
+ * Marks the start of an app run (emitted by [DebugKit.install]) — with persistence enabled,
+ * runs merge in one store, and this event is the divider that keeps them tellable apart.
+ */
+@Serializable
+@SerialName("session")
+data class SessionEvent(
+    override val id: String,
+    override val timestamp: Long,
+    val sessionId: String,
+    val osName: String,
+    val osVersion: String,
+    val deviceModel: String,
+    val userId: String? = null,
 ) : DebugEvent

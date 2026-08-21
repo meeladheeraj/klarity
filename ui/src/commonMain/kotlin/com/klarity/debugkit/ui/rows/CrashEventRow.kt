@@ -29,6 +29,9 @@ internal fun CrashEventRow(event: CrashEvent, expanded: Boolean, onClick: () -> 
             event.message?.let { Text("  $it", maxLines = 1) }
         }
         if (expanded) {
+            if (event.breadcrumbs.isNotEmpty()) {
+                DetailBlock("Breadcrumbs", event.breadcrumbs.joinToString("\n"))
+            }
             DetailBlock("Stack trace", event.stackTrace)
         }
     }

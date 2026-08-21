@@ -32,6 +32,34 @@ class SerializationTest {
     }
 
     @Test
+    fun activityEventsRoundTripWithDiscriminators() {
+        val events: List<DebugEvent> = listOf(
+            NavigationEvent(id = "n1", timestamp = 1, screen = "Home", previousScreen = null),
+            ActionEvent(id = "a1", timestamp = 2, name = "tap_sync", properties = mapOf("k" to "v"), screen = "Home"),
+            SessionEvent(
+                id = "s1", timestamp = 3, sessionId = "ses-1",
+                osName = "iOS", osVersion = "18.0", deviceModel = "iPhone", userId = "u-9",
+            ),
+        )
+        for (original in events) {
+            val text = Json.encodeToString(original)
+            val back = Json.decodeFromString<DebugEvent>(text)
+            assertEquals(original, back)
+        }
+        assertTrue(Json.encodeToString(events.first() as DebugEvent).contains("\"type\":\"nav\""))
+    }
+
+    @Test
+    fun crashEventBreadcrumbsSurviveRoundTrip() {
+        val original: DebugEvent = CrashEvent(
+            id = "c1", timestamp = 4, errorType = "X", message = null,
+            stackTrace = "at z", breadcrumbs = listOf("NAV -> Home", "HTTP GET /a -> 200 (3ms)"),
+        )
+        val back = Json.decodeFromString<DebugEvent>(Json.encodeToString(original))
+        assertEquals(original, back)
+    }
+
+    @Test
     fun crashEventSerializesAndRoundTrips() {
         val original: DebugEvent = CrashEvent(
             id = "9", timestamp = 1, errorType = "IllegalStateException",

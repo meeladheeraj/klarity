@@ -51,6 +51,32 @@ data class CrashEvent(
     val errorType: String,
     val message: String?,
     val stackTrace: String,
+    val breadcrumbs: List<String> = emptyList(),
+) : DebugEvent
+
+data class NavigationEvent(
+    override val id: String,
+    override val timestamp: Long,
+    val screen: String,
+    val previousScreen: String? = null,
+) : DebugEvent
+
+data class ActionEvent(
+    override val id: String,
+    override val timestamp: Long,
+    val name: String,
+    val properties: Map<String, String> = emptyMap(),
+    val screen: String? = null,
+) : DebugEvent
+
+data class SessionEvent(
+    override val id: String,
+    override val timestamp: Long,
+    val sessionId: String,
+    val osName: String,
+    val osVersion: String,
+    val deviceModel: String,
+    val userId: String? = null,
 ) : DebugEvent
 
 // --- bus: an always-empty stream; emit does nothing ---
@@ -71,9 +97,18 @@ class EventStore(capacity: Int = 300) {
 // --- facade: installs nothing, redacts nothing, stores nothing ---
 object DebugKit {
     val store: EventStore = EventStore()
+    var sessionId: String = ""
+        private set
+    var currentScreen: String? = null
+        private set
     fun install() { /* no-op */ }
+    fun setUser(id: String?) { /* no-op */ }
+    fun trackScreen(name: String) { /* no-op */ }
+    fun trackAction(name: String, properties: Map<String, String> = emptyMap()) { /* no-op */ }
     fun redactHeaders(vararg names: String) { /* no-op */ }
     fun isHeaderRedacted(name: String): Boolean = false
+    fun redactBodyFields(vararg names: String) { /* no-op */ }
+    fun isBodyFieldRedacted(name: String): Boolean = false
     var maxBodyChars: Int = Int.MAX_VALUE
     fun enablePersistence(directory: String) { /* no-op */ }
 }
@@ -89,7 +124,7 @@ object DebugLog {
 object DebugCrashReporter {
     fun report(throwable: Throwable) {}
     fun crashEvent(throwable: Throwable): CrashEvent =
-        CrashEvent(id = "", timestamp = 0, errorType = "", message = null, stackTrace = "")
+        CrashEvent(id = "", timestamp = 0, errorType = "", message = null, stackTrace = "", breadcrumbs = emptyList())
 }
 
 // --- top-level helpers ---
@@ -99,6 +134,10 @@ fun nowMillis(): Long = 0L
 fun nextEventId(): String = ""
 fun installCrashHandler() { /* no-op */ }
 fun redactHeaderMap(headers: Map<String, String>): Map<String, String> = headers
+fun redactJsonBody(body: String?): String? = body
+
+data class PlatformInfo(val osName: String, val osVersion: String, val deviceModel: String)
+fun platformInfo(): PlatformInfo = PlatformInfo("", "", "")
 
 data class TruncatedBody(val text: String?, val truncated: Boolean)
 fun truncateBody(body: String?, max: Int = Int.MAX_VALUE): TruncatedBody = TruncatedBody(body, false)

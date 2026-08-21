@@ -5,7 +5,9 @@ import com.klarity.debugkit.core.HttpEvent
 import com.klarity.debugkit.core.nextEventId
 import com.klarity.debugkit.core.nowMillis
 import com.klarity.debugkit.core.redactHeaderMap
+import com.klarity.debugkit.core.redactJsonBody
 import com.klarity.debugkit.core.truncateBody
+import io.ktor.client.call.save
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.statement.bodyAsText
@@ -36,11 +38,20 @@ val DebugKitPlugin = createClientPlugin("DebugKitPlugin") {
         // We can cheaply read the two common in-memory shapes (text / byte array) without
         // disturbing the actual send. Streaming/multipart bodies are left null on purpose —
         // reading them would consume the stream that's about to go over the wire.
-        val reqBody = truncateBody(readOutgoingBody(request.body))
+        // Sensitive JSON fields are masked (redactJsonBody) before the event is built.
+        val reqBody = truncateBody(redactJsonBody(readOutgoingBody(request.body)))
 
-        // Response body: reading it consumes the stream. Safe here (MockEngine + caller ignores
-        // the body). A production build would use Ktor's ResponseObserver to avoid this.
-        val body = truncateBody(runCatching { response.bodyAsText() }.getOrNull())
+        // Response body: reading a response consumes its stream, so we `save()` the call
+        // first — the body is buffered into memory and becomes replayable. We read our copy
+        // AND return the saved call, so the caller can still read the body normally. If
+        // saving fails (e.g. an upgraded/streaming response), fall back to the original
+        // call and skip body capture rather than break the request.
+        val savedCall = runCatching { call.save() }.getOrNull()
+        val body = truncateBody(
+            redactJsonBody(
+                savedCall?.let { saved -> runCatching { saved.response.bodyAsText() }.getOrNull() }
+            )
+        )
 
         DebugBus.emit(
             HttpEvent(
@@ -59,7 +70,7 @@ val DebugKitPlugin = createClientPlugin("DebugKitPlugin") {
             )
         )
 
-        call // must return the call so the caller gets its response
+        savedCall ?: call // return the saved (replayable) call so the caller can still read the body
     }
 }
 

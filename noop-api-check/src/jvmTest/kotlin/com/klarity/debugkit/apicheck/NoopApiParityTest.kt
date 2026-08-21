@@ -26,6 +26,7 @@ class NoopApiParityTest {
     private val apiTypes = listOf(
         "DebugKit", "EventStore", "DebugBus", "DebugLog", "DebugCrashReporter",
         "DebugEvent", "LogEvent", "HttpEvent", "CrashEvent", "TruncatedBody",
+        "NavigationEvent", "ActionEvent", "SessionEvent", "PlatformInfo",
     )
 
     @Test
@@ -97,9 +98,20 @@ class NoopApiParityTest {
         return out
     }
 
+    /**
+     * Top-level helpers that are `internal` in core's source. Kotlin compiles internal
+     * top-level functions to PUBLIC unmangled JVM bytecode, so reflection can't tell them
+     * from real API — and they can't be mirrored in core-noop (their signatures pull in
+     * okio, which the noop deliberately doesn't depend on). Skip them by name.
+     */
+    private val internalTopLevel = setOf(
+        "encodeEvents", "decodeEvents", "persistEvents", "loadEvents",
+        "platformFileSystem", "breadcrumbSummary",
+    )
+
     /** Serialization-generated members exist only in the real core; they aren't part of the contract. */
     private fun isNoise(m: Member): Boolean {
         val n = m.name
-        return n == "Companion" || n == "serializer" || n.contains("$")
+        return n == "Companion" || n == "serializer" || n.contains("$") || n in internalTopLevel
     }
 }

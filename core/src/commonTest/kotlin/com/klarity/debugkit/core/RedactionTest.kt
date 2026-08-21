@@ -30,6 +30,32 @@ class RedactionTest {
     }
 
     @Test
+    fun redactsRegisteredJsonBodyFieldsRecursively() {
+        DebugKit.redactBodyFields("password", "token")
+        val out = redactJsonBody(
+            """{"user":"ada","password":"s3cret","nested":{"token":"abc"},"list":[{"password":"x"}]}"""
+        )!!
+        assertFalse(out.contains("s3cret"))
+        assertFalse(out.contains("abc"))
+        assertTrue(out.contains("ada"))
+        assertTrue(out.contains(REDACTED_PLACEHOLDER))
+    }
+
+    @Test
+    fun bodyFieldRedactionIsCaseInsensitive() {
+        DebugKit.redactBodyFields("apikey")
+        val out = redactJsonBody("""{"ApiKey":"zzz"}""")!!
+        assertFalse(out.contains("zzz"))
+    }
+
+    @Test
+    fun nonJsonBodiesPassThroughRedactionUntouched() {
+        DebugKit.redactBodyFields("password")
+        assertEquals("password=plain&x=1", redactJsonBody("password=plain&x=1"))
+        assertEquals(null, redactJsonBody(null))
+    }
+
+    @Test
     fun keepsShortBodyIntact() {
         val result = truncateBody("hi", max = 100)
         assertEquals("hi", result.text)

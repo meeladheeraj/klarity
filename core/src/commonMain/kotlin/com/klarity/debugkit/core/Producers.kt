@@ -23,7 +23,10 @@ object DebugLog {
  */
 object DebugCrashReporter {
     fun report(throwable: Throwable) {
-        DebugBus.tryEmit(crashEvent(throwable))
+        // Crashes skip the bus: DebugKit records them straight into the store (with
+        // breadcrumbs) and flushes persistence synchronously — the async bus collector
+        // may never get another timeslice before the process dies.
+        DebugKit.recordCrash(crashEvent(throwable))
     }
 
     fun crashEvent(throwable: Throwable): CrashEvent = CrashEvent(

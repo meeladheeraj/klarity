@@ -22,9 +22,33 @@ Phase 2 makes crash reporting actually useful:
 
 > Net goal: a crash in Track3d (or any app) is captured, persisted, and visible in the overlay/web viewer on next launch — across Swift *and* Kotlin.
 
+## Phase 3 — Tracking package (in progress)
+
+Positions DebugKit as a package for **crash + network + user-activity** tracking.
+
+Landed on `feature/tracking-package`:
+- **User activity events** — `NavigationEvent` (`DebugKit.trackScreen`), `ActionEvent` with
+  properties (`DebugKit.trackAction`), and `SessionEvent` (session id, OS/device, `setUser`)
+  interleaved into the same timeline, rendered in the overlay and web viewer.
+- **Crash breadcrumbs** — a crash captures the last events (screens, actions, HTTP) as
+  one-line breadcrumbs, and is recorded straight into the store + **synchronously flushed**
+  to disk, so it survives the process dying instantly.
+- **Network** — response bodies captured via `call.save()` (no longer consumes the stream);
+  JSON body-field redaction (`DebugKit.redactBodyFields("password", "token")`).
+- **Hardening** — thread-safe event ids; web-viewer `host`/`token` options; CI (JVM tests +
+  core/noop parity).
+
+Still open in Phase 3:
+- Low-code hooks: Compose Navigation listener (Android) and a UIKit/SwiftUI page hook (iOS)
+  so screens auto-emit without manual `trackScreen` calls.
+- Surface the new event types in the Swift `DebugKitView` / FlyingFox viewer.
+- End-to-end check that PLCrashReporter crashes flow into persistence on next launch.
+- Release-build guard for the `server` module (today it's convention only).
+
 ## Other beyond-v1 backlog
 
-- **Android in-app web server** — the browser viewer currently runs on Desktop/JVM and iOS; add Android in-app hosting.
-- **Compose Multiplatform overlay on Android/iOS** — `ui` is desktop-only today; the plan wants the shared overlay on device.
-- **Week 2/3 polish** — cURL export; web-viewer filter/search.
-- **Ship** — actual Maven Central upload (account + GPG key + publish plugin); demo GIF; launch post.
+- ~~**Android in-app web server**~~ — done (`startDebugServer` runs in-app on Android).
+- ~~**Compose Multiplatform overlay on Android/iOS**~~ — done (shake-to-open on Android,
+  `debugOverlayViewController()` on iOS).
+- ~~**Week 2/3 polish** — cURL export; web-viewer filter/search.~~ — done.
+- **Ship** — ~~actual Maven Central upload~~ (v0.2.0 live); demo GIF; launch post.

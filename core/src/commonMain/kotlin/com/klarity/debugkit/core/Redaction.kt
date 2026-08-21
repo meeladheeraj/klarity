@@ -13,6 +13,41 @@ fun redactHeaderMap(headers: Map<String, String>): Map<String, String> =
         if (DebugKit.isHeaderRedacted(name)) REDACTED_PLACEHOLDER else value
     }
 
+/**
+ * Mask the values of registered sensitive fields ([DebugKit.redactBodyFields]) inside a JSON
+ * [body], recursively — objects nested in arrays and objects are walked too. Non-JSON bodies
+ * (and anything that fails to parse) pass through unchanged. Like header redaction, this runs
+ * BEFORE the event is built, so the secret never reaches the store or the web viewer.
+ */
+fun redactJsonBody(body: String?): String? {
+    if (body.isNullOrBlank()) return body
+    val trimmed = body.trim()
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return body
+    return runCatching {
+        val element = kotlinx.serialization.json.Json.parseToJsonElement(trimmed)
+        kotlinx.serialization.json.Json.encodeToString(
+            kotlinx.serialization.json.JsonElement.serializer(),
+            redactElement(element),
+        )
+    }.getOrDefault(body)
+}
+
+private fun redactElement(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement =
+    when (element) {
+        is kotlinx.serialization.json.JsonObject -> kotlinx.serialization.json.JsonObject(
+            element.mapValues { (name, value) ->
+                if (DebugKit.isBodyFieldRedacted(name)) {
+                    kotlinx.serialization.json.JsonPrimitive(REDACTED_PLACEHOLDER)
+                } else {
+                    redactElement(value)
+                }
+            }
+        )
+        is kotlinx.serialization.json.JsonArray ->
+            kotlinx.serialization.json.JsonArray(element.map { redactElement(it) })
+        else -> element
+    }
+
 /** Result of trimming a body to a maximum length. */
 data class TruncatedBody(val text: String?, val truncated: Boolean)
 
